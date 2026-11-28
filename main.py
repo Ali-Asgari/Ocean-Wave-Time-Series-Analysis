@@ -173,6 +173,31 @@ def main():
     print("\nDaily wave summary:")
     print(daily_wave.head())
     print("Days with a valid mean:", daily_wave["mean"].notna().sum())
+
+    fig, ax = plt.subplots(figsize=(13, 5))
+
+    ax.plot(
+        flag_1_df.index, flag_1_df["VCAR"], ".",
+        markersize=3, alpha=0.3,
+        label="Q_FLAG = 1 observations"
+    )
+    ax.plot(
+        daily_wave.index, daily_wave["mean"],
+        color="orange", linewidth=0.7, alpha=0.9,
+        label="Daily mean: at least 5 valid observations"
+    )
+
+    ax.set_title("C44137 VCAR observations and daily means")
+    ax.set_xlabel("Date (UTC)")
+    ax.set_ylabel("VCAR (m)")
+    ax.set_xlim(pd.Timestamp("1990-01-01"), pd.Timestamp("2023-01-01"))
+    ax.grid(axis="y", alpha=0.2)
+    ax.legend()
+
+    fig.tight_layout()
+    fig.savefig("wave_height_time_series.pdf", dpi=200)
+    fig.savefig("wave_height_time_series.png", dpi=200)
+    plt.show()
     
 if __name__ == '__main__':
     main()
