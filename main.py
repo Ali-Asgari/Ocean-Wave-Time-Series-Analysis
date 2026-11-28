@@ -23,6 +23,21 @@ def load_data(path):
 
     return df
 
+def daily_wave_summary(df, column, min_count=10):
+    if min_count < 1:
+        raise ValueError("min_count must be at least 1")
+
+    daily = df[column].resample("D").agg(
+        ["mean", "max", "count"]
+    )
+
+    daily.loc[
+        daily["count"] < min_count,
+        ["mean", "max"]
+    ] = float("nan")
+
+    return daily
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
@@ -153,6 +168,11 @@ def main():
 
     plt.tight_layout()
     plt.show()
+
+    daily_wave = daily_wave_summary(flag_1_df, "VCAR", min_count=5)
+    print("\nDaily wave summary:")
+    print(daily_wave.head())
+    print("Days with a valid mean:", daily_wave["mean"].notna().sum())
     
 if __name__ == '__main__':
     main()
