@@ -174,27 +174,69 @@ def main():
     print(daily_wave.head())
     print("Days with a valid mean:", daily_wave["mean"].notna().sum())
 
-    fig, ax = plt.subplots(figsize=(13, 5))
+    zoom_max = max(1.0, flag_1_df["VCAR"].max() * 1.1)
+    other_flags = df.loc[df["Q_FLAG"] != 1]
 
-    ax.plot(
+    fig, axes = plt.subplots(3, 1, figsize=(13, 11), sharex=True)
+    fig.suptitle("C44137 VCAR: all flags versus flag-1 processing")
+
+    for ax in axes[:2]:
+        ax.plot(
+            other_flags.index, other_flags["VCAR"], ".",
+            color="0.45", markersize=1.5, alpha=0.45,
+            label="Other flags (including 0)"
+        )
+        ax.plot(
+            flag_1_df.index, flag_1_df["VCAR"], ".",
+            color="tab:blue", markersize=1.2, alpha=0.35,
+            label="Q_FLAG = 1"
+        )
+
+    axes[0].set_title(
+        f"A. All {len(df):,} records - full numerical range",
+        loc="left"
+    )
+
+    outside_zoom = (
+        (df["VCAR"] < 0) | (df["VCAR"] > zoom_max)
+    ).sum()
+
+    axes[1].set_ylim(0, zoom_max)
+    axes[1].set_title(
+        f"B. All flags - zoomed; {outside_zoom:,} values outside this view",
+        loc="left"
+    )
+
+    axes[2].plot(
         flag_1_df.index, flag_1_df["VCAR"], ".",
-        markersize=3, alpha=0.3,
+        color="tab:blue", markersize=1.2, alpha=0.3,
         label="Q_FLAG = 1 observations"
     )
-    ax.plot(
+    axes[2].plot(
         daily_wave.index, daily_wave["mean"],
-        color="orange", linewidth=0.7, alpha=0.9,
+        color="orange", linewidth=0.7,
         label="Daily mean: at least 5 valid observations"
     )
+    axes[2].set_ylim(0, zoom_max)
+    axes[2].set_title(
+        f"C. Flag-1 subset ({len(flag_1_df):,} records) and daily means",
+        loc="left"
+    )
+    axes[2].set_xlabel("Date (UTC)")
 
-    ax.set_title("C44137 VCAR observations and daily means")
-    ax.set_xlabel("Date (UTC)")
-    ax.set_ylabel("VCAR (m)")
-    ax.set_xlim(pd.Timestamp("1990-01-01"), pd.Timestamp("2023-01-01"))
-    ax.grid(axis="y", alpha=0.2)
-    ax.legend()
+    for ax in axes:
+        ax.set_ylabel("VCAR (m)")
+        ax.set_xlim(pd.Timestamp("1990-01-01"), pd.Timestamp("2023-01-01"))
+        ax.grid(axis="y", alpha=0.2)
+        ax.legend(loc="upper right", fontsize=8, markerscale=4)
 
-    fig.tight_layout()
+    fig.text(
+        0.5, 0.01,
+        "Panels B and C share a vertical scale. Gaps remain missing; "
+        "flag selection is not complete measurement validation.",
+        ha="center", fontsize=9
+    )
+    fig.tight_layout(rect=(0, 0.035, 1, 0.96))
     fig.savefig("wave_height_time_series.pdf", dpi=200)
     fig.savefig("wave_height_time_series.png", dpi=200)
     plt.show()
