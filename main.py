@@ -294,6 +294,20 @@ def main():
         fig.savefig(f"{filename}.pdf", dpi=200)
         fig.savefig(f"{filename}.png", dpi=200)
     plt.show()
-    
+
+    print("\nTemperature summary with Q_FLAG = 1:")
+    print(flag_1_df["SSTP"].describe())
+
+    print("\nHighest temperatures with Q_FLAG = 1:")
+    print(
+        flag_1_df.nlargest(10, "SSTP")[["SSTP", "Q_FLAG"]]
+    )
+
+    print("\nTemperature availability by year:")
+    yearly_temperature = (
+        flag_1_df.groupby(flag_1_df.index.year)["SSTP"]
+        .agg(["count", "min", "max"])
+    )
+    print(yearly_temperature.to_string())
 if __name__ == '__main__':
     main()
