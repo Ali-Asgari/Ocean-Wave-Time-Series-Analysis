@@ -92,3 +92,21 @@ def test_moving_average_long_gap(dates, values, expected):
     result = main.moving_average(series, days=30, min_days=2)
     np.testing.assert_allclose(result, expected, equal_nan=True)
 
+@pytest.mark.parametrize("dates,values,min_days,expected", [
+    (["2018-01-01", "2018-01-02", "2018-01-03"],
+     [2., 4., np.nan], 1, [3.]),
+
+    (["2018-01-01", "2018-01-02", "2018-01-03"],
+     [2., 4., np.nan], 2, [3.]),
+
+    (["2018-01-01", "2018-01-02", "2018-01-03"],
+     [2., 4., np.nan], 3, [np.nan]),
+
+    # February has no measurements.
+    (["2018-01-01", "2018-03-01"],
+     [2., 6.], 1, [2., np.nan, 6.]),
+])
+def test_monthly_average(dates, values, min_days, expected):
+    daily = pd.Series(values, index=pd.to_datetime(dates))
+    result = main.monthly_average(daily, min_days)
+    np.testing.assert_allclose(result, expected, equal_nan=True)

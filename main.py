@@ -45,6 +45,12 @@ def moving_average(df, days=30, min_days=20):
     smooth = df.rolling(f"{days}D", min_periods=min_days).mean()
     return smooth.where(df.notna())
 
+def monthly_average(df, min_days=20):
+    if min_days < 1:
+        raise ValueError("min_days must be positive")
+    summary = df.resample("MS").agg(["mean", "count"])
+    return summary["mean"].where(summary["count"] >= min_days)
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
