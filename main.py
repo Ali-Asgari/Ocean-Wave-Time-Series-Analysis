@@ -243,6 +243,17 @@ def main():
             color="orange", linewidth=0.7,
             label="Daily mean: at least 5 valid observations"
         )
+        smooth = moving_average(
+            daily_wave["mean"], days=30, min_days=20
+        )
+        axes[2].plot(
+            smooth.index,
+            smooth,
+            color="black",
+            linewidth=1.2,
+            label="30-day mean: at least 20 valid days"
+        )
+
         axes[2].set_ylim(0, zoom_max)
         axes[2].set_title(
             f"C. Flag-1 subset ({len(flag_1_df):,} records) and daily means",
