@@ -52,11 +52,8 @@ def monthly_average(df, min_days=20):
     return summary["mean"].where(summary["count"] >= min_days)
 
 
-def screen_temperature(df, lower=-2.6, upper=35.0):
-    if lower >= upper:
-        raise ValueError("lower must be smaller than upper")
-
-    return df.where(df.between(lower, upper))
+def screen_temperature(df, lower=-2.6):
+    return df.where(df>=lower)
 
 
 def main():
@@ -188,7 +185,7 @@ def main():
     axes[1].set_ylabel("Wind speed (m/s)")
 
     plt.tight_layout()
-    plt.show()
+    # plt.show()
 
     daily_wave = daily_wave_summary(flag_1_df, "VCAR", min_count=5)
     print("\nDaily wave summary:")
@@ -301,7 +298,7 @@ def main():
         fig.tight_layout(rect=(0, 0.035, 1, 0.96))
         fig.savefig(f"{filename}.pdf", dpi=200)
         fig.savefig(f"{filename}.png", dpi=200)
-    plt.show()
+    # plt.show()
 
     print("\nTemperature summary with Q_FLAG = 1:")
     print(flag_1_df["SSTP"].describe())
@@ -319,13 +316,20 @@ def main():
     print(yearly_temperature.to_string())
 
     temperature = screen_temperature(flag_1_df["SSTP"])
-
-    excluded = (
-        flag_1_df["SSTP"].notna() & temperature.isna()
-    ).sum()
-
-    print("\nTemperature values excluded:", excluded)
-    print("Temperature after range screening:")
+    excluded = (flag_1_df["SSTP"].notna() & temperature.isna()).sum()
+    print("\nSSTP values below -2.6 C excluded:", excluded)
+    print("Temperature after lower-bound screening:")
     print(temperature.describe())
+
+    for date in ["1995-02-07", "2012-08-14"]:
+        start = pd.Timestamp(date) - pd.Timedelta(days=1)
+        end = pd.Timestamp(date) + pd.Timedelta(days=2)
+
+        nearby = df.loc[
+            (df.index >= start) & (df.index < end)
+        ]
+
+        print(f"\nMeasurements around {date}:")
+        print(nearby[["SSTP", "DRYT", "VCAR", "Q_FLAG"]].to_string())
 if __name__ == '__main__':
     main()

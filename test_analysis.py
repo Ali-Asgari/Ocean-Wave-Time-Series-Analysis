@@ -113,14 +113,16 @@ def test_monthly_average(dates, values, min_days, expected):
 
 @pytest.mark.parametrize("values,expected", [
     ([0., 10., 20.], [0., 10., 20.]),
-    ([-18.2, 15., 38.2], [np.nan, 15., np.nan]),
-    ([-2.5, 35., np.nan], [-2.5, 35., np.nan]),
+    ([-18.2, -2.7, -2.6], [np.nan, np.nan, -2.6]),
+    ([np.nan, -2.5, 15.], [np.nan, -2.5, 15.]),
 ])
 def test_screen_temperature(values, expected):
     series = pd.Series(values)
     original = series.copy()
-
     result = main.screen_temperature(series)
-
     np.testing.assert_allclose(result, expected, equal_nan=True)
     pd.testing.assert_series_equal(series, original)
+
+def test_screen_temperature_custom_lower():
+    result = main.screen_temperature(pd.Series([-1., 0., 38.2]), lower=0.)
+    np.testing.assert_allclose(result, [np.nan, 0., 38.2], equal_nan=True)
