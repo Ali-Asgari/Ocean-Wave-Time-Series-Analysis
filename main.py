@@ -51,6 +51,14 @@ def monthly_average(df, min_days=20):
     summary = df.resample("MS").agg(["mean", "count"])
     return summary["mean"].where(summary["count"] >= min_days)
 
+
+def screen_temperature(df, lower=-2.6, upper=35.0):
+    if lower >= upper:
+        raise ValueError("lower must be smaller than upper")
+
+    return df.where(df.between(lower, upper))
+
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
@@ -309,5 +317,15 @@ def main():
         .agg(["count", "min", "max"])
     )
     print(yearly_temperature.to_string())
+
+    temperature = screen_temperature(flag_1_df["SSTP"])
+
+    excluded = (
+        flag_1_df["SSTP"].notna() & temperature.isna()
+    ).sum()
+
+    print("\nTemperature values excluded:", excluded)
+    print("Temperature after range screening:")
+    print(temperature.describe())
 if __name__ == '__main__':
     main()
