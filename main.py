@@ -200,6 +200,14 @@ def main():
         daily_wave = daily_wave_summary(
             flag_1_df, column, min_count=5
         )
+        monthly_wave = monthly_average(
+            daily_wave["mean"], min_days=20
+        )
+
+        print(f"\n{column} monthly mean wave heights:")
+        print(monthly_wave.head())
+        print("Months with enough data:", monthly_wave.notna().sum())
+
         print(f"\n{column} daily wave summary:")
         print(daily_wave.head())
         print("Days with a valid mean:", daily_wave["mean"].notna().sum())
