@@ -38,6 +38,13 @@ def daily_wave_summary(df, column, min_count=10):
 
     return daily
 
+def moving_average(df, days=30, min_days=20):
+    if not 1 <= min_days <= days:
+        raise ValueError("Require 1 <= min_days <= days")
+    df = df.sort_index()
+    smooth = df.rolling(f"{days}D", min_periods=min_days).mean()
+    return smooth.where(df.notna())
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")

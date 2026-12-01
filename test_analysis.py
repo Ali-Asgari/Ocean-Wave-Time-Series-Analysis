@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 import main
@@ -64,3 +65,30 @@ def test_daily_wave_summary(values, min_count, expected_mean, expected_max, expe
         assert result["max"].iloc[0] == pytest.approx(expected_max)
 
     pd.testing.assert_frame_equal(df, original)
+
+@pytest.mark.parametrize("values,days,min_days,expected", [
+    ([2., 2., 2.], 3, 2, [np.nan, 2., 2.]),
+    ([2., 4., 6.], 2, 2, [np.nan, 3., 5.]),
+    ([2., np.nan, 6.], 3, 2, [np.nan, np.nan, 4.]),
+    ([2., 4., np.nan], 3, 2, [np.nan, 3., np.nan]),
+])
+def test_moving_average(values, days, min_days, expected):
+    series = pd.Series(values, index=pd.date_range("2018-01-01", periods=3))
+    result = main.moving_average(series, days, min_days)
+    np.testing.assert_allclose(result, expected, equal_nan=True)
+
+@pytest.mark.parametrize("dates,values,expected", [
+    # Both values are inside
+    (["2018-01-01", "2018-01-20"], [2., 6.], [np.nan, 4.]),
+    # January 1 is excluded
+    (["2018-01-01", "2018-01-20", "2018-01-31"],
+     [2., 6., 10.], [np.nan, 4., 8.]),
+    # After a long gap, two new values allow averaging again
+    (["2018-01-01", "2018-03-01", "2018-03-02"],
+     [2., 6., 10.], [np.nan, np.nan, 8.]),
+])
+def test_moving_average_long_gap(dates, values, expected):
+    series = pd.Series(values, index=pd.to_datetime(dates))
+    result = main.moving_average(series, days=30, min_days=2)
+    np.testing.assert_allclose(result, expected, equal_nan=True)
+
