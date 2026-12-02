@@ -364,7 +364,7 @@ def main():
                 pd.Timestamp(END)
             )
             ax.grid(axis="y", alpha=0.2)
-            ax.legend(loc="upper right", fontsize=8, markerscale=4)
+            ax.legend(loc="upper left", fontsize=8, markerscale=4)
 
         fig.text(
             0.5, 0.01,
