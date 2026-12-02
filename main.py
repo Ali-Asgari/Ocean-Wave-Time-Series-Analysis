@@ -99,6 +99,28 @@ def time_regression(series):
     fitted = pd.Series(result['intercept'] + result['slope'] * elapsed_years, index=series.index)
     return (result, fitted)
 
+def plot_time_trend(monthly, column, unit, filename):
+    series = monthly[column]
+    display = series.resample("MS").asfreq()
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(display.index, display, "o-", markersize=2, linewidth=0.6,
+            label="Paired monthly means")
+    try:
+        result, fitted = time_regression(series)
+    except ValueError as error:
+        result = {"status": str(error)}
+        ax.set_title(f"{column}: insufficient data")
+    else:
+        ax.plot(fitted.index, fitted, "--", color="black", label="Descriptive fit")
+        ax.set_title(f"{column}: slope={result['slope']:.4f} {unit}/year; "
+                     f"R2={result['r2']:.3f}; n={result['n']}")
+    ax.set(xlabel="Date", ylabel=f"{column} ({unit})")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(f"{filename}.png", dpi=200)
+    fig.savefig(f"{filename}.pdf")
+    return result
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
@@ -386,6 +408,17 @@ def main():
           regression_data.index.max())
     print("Qualifying months by year:")
     print(regression_data.groupby(regression_data.index.year).size())
+
+    temperature_trend = plot_time_trend(
+        regression_data, "temperature", "degrees C", "temperature_time_trend"
+    )
+    print("Temperature time trend:", temperature_trend)
+
+    wave_trend = plot_time_trend(
+        regression_data, "wave", "m", "wave_time_trend"
+    )
+    print("Wave-height time trend:", wave_trend)
+
 
 if __name__ == '__main__':
     main()
