@@ -149,3 +149,24 @@ def test_linear_regression(x, y, expected_slope, expected_intercept):
     assert result["slope"] == pytest.approx(expected_slope)
     assert result["intercept"] == pytest.approx(expected_intercept, abs=1e-12)
     assert result["r2"] == pytest.approx(1.)
+
+@pytest.mark.parametrize("min_observations,min_days,expected", [
+    (1, 2, [[12., 3.]]),
+    (2, 2, [[np.nan, np.nan]]),
+    (1, 3, [[np.nan, np.nan]]),
+])
+def test_paired_monthly_summary(min_observations, min_days, expected):
+    paired = pd.DataFrame({"temperature": [10., 14.], "wave": [2., 4.]},
+                          index=pd.to_datetime(["2018-01-01", "2018-01-02"]))
+    monthly, coverage = main.paired_monthly_summary(paired, min_observations, min_days)
+    np.testing.assert_allclose(monthly.to_numpy(), expected, equal_nan=True)
+    assert coverage.iloc[0] == (2 if min_observations == 1 else 0)
+
+
+def test_paired_monthly_missing_month():
+    paired = pd.DataFrame({"temperature": [10., 14.], "wave": [2., 4.]},
+                          index=pd.to_datetime(["2018-01-01", "2018-03-01"]))
+    monthly, coverage = main.paired_monthly_summary(paired, 1, 1)
+    np.testing.assert_allclose(monthly.to_numpy(),
+                              [[10., 2.], [np.nan, np.nan], [14., 4.]], equal_nan=True)
+    assert coverage.tolist() == [1, 0, 1]

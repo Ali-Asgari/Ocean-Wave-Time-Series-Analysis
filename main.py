@@ -77,6 +77,19 @@ def linear_regression(x, y):
     r2 = 1 - np.sum((y - fitted) ** 2) / total if total > 0 else np.nan
     return {'slope': float(slope), 'intercept': float(intercept), 'r2': float(r2), 'n': len(x)}
 
+def paired_monthly_summary(paired, min_observations=5, min_days=20):
+    daily = pd.DataFrame({
+        column: daily_wave_summary(paired, column,
+                                    min_count=min_observations)["mean"]
+        for column in ["temperature", "wave"]
+    })
+    monthly = pd.DataFrame({
+        column: monthly_average(daily[column], min_days=min_days)
+        for column in daily.columns
+    })
+    coverage = daily["wave"].resample("MS").count().rename("paired_days")
+    return monthly, coverage
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
@@ -356,5 +369,14 @@ def main():
     paired = pair_temperature_wave(df)
     print("Paired measurements:", len(paired))
     print(paired.head())
+
+    monthly_pairs, paired_days = paired_monthly_summary(paired)
+    regression_data = monthly_pairs.dropna()
+    print("Common months for all regressions:", len(regression_data))
+    print("First and last month:", regression_data.index.min(),
+          regression_data.index.max())
+    print("Qualifying months by year:")
+    print(regression_data.groupby(regression_data.index.year).size())
+
 if __name__ == '__main__':
     main()
