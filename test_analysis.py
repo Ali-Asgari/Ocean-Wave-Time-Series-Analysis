@@ -170,3 +170,14 @@ def test_paired_monthly_missing_month():
     np.testing.assert_allclose(monthly.to_numpy(),
                               [[10., 2.], [np.nan, np.nan], [14., 4.]], equal_nan=True)
     assert coverage.tolist() == [1, 0, 1]
+
+@pytest.mark.parametrize("values,expected_slope", [
+    ([1., 3., 5.], 2.),
+    ([5., 3., 1.], -2.),
+    ([4., 4., 4.], 0.),
+])
+def test_time_regression(values, expected_slope):
+    dates = pd.Timestamp("2018-01-01") + pd.to_timedelta([0, 365.25, 730.5], unit="D")
+    result, fitted = main.time_regression(pd.Series(values, index=dates))
+    assert result["slope"] == pytest.approx(expected_slope, abs=1e-12)
+    np.testing.assert_allclose(fitted, values)

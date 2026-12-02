@@ -90,6 +90,15 @@ def paired_monthly_summary(paired, min_observations=5, min_days=20):
     coverage = daily["wave"].resample("MS").count().rename("paired_days")
     return monthly, coverage
 
+def time_regression(series):
+    series = series.sort_index()
+    if series.empty:
+        raise ValueError('Empty series')
+    elapsed_years = (series.index - series.index.min()).total_seconds() / (365.25 * 86400)
+    result = linear_regression(elapsed_years, series.to_numpy())
+    fitted = pd.Series(result['intercept'] + result['slope'] * elapsed_years, index=series.index)
+    return (result, fitted)
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")
