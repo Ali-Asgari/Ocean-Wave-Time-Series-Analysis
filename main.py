@@ -1,6 +1,14 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
+from pathlib import Path
+
+STATION = "C44137"
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_FILE = PROJECT_DIR / "c44137.csv"
+RESULTS_DIR = PROJECT_DIR / "results" / STATION.lower()
+START = "1990-01-01"
+END = "2023-01-01"
 
 def filter_dates(df, start, end):
     if pd.Timestamp(end) <= pd.Timestamp(start):
@@ -109,25 +117,29 @@ def plot_time_trend(monthly, column, unit, filename):
         result, fitted = time_regression(series)
     except ValueError as error:
         result = {"status": str(error)}
-        ax.set_title(f"{column}: insufficient data")
+        ax.set_title(f"{STATION} {column}: insufficient data")
     else:
         ax.plot(fitted.index, fitted, "--", color="black", label="Descriptive fit")
-        ax.set_title(f"{column}: slope={result['slope']:.4f} {unit}/year; "
+        ax.set_title(f"{STATION} {column}: slope={result['slope']:.4f} {unit}/year; "
                      f"R2={result['r2']:.3f}; n={result['n']}")
     ax.set(xlabel="Date", ylabel=f"{column} ({unit})")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(f"{filename}.png", dpi=200)
-    fig.savefig(f"{filename}.pdf")
+    fig.savefig(RESULTS_DIR / f"{filename}.png", dpi=200, bbox_inches="tight")
+    fig.savefig(RESULTS_DIR / f"{filename}.pdf", bbox_inches="tight")
     return result
 
 def main():
-    # Load dataset
-    # df = pd.read_csv("c44137.csv")
-    df = load_data("c44137.csv")
+    # Load the selected station and keep its outputs separate.
+    df = load_data(DATA_FILE)
+    if not df["STN_ID"].eq(STATION).all():
+        raise ValueError(f"Expected only station {STATION}")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    print("Station:", STATION)
+    print("Source:", DATA_FILE)
 
     # Select a period 
-    df = filter_dates(df, '1990-01-01', '2023-01-01')
+    df = filter_dates(df, START, END)
 
     print('Rows:', len(df))
     print('Dates:', df.index.min(), 'to', df.index.max())
@@ -286,7 +298,7 @@ def main():
             3, 1, figsize=(13, 11), sharex=True
         )
         fig.suptitle(
-            f"C44137 {column}: all flags versus flag-1 processing"
+            f"{STATION} {column}: all flags versus flag-1 processing"
         )
 
         for ax in axes[:2]:
@@ -348,8 +360,8 @@ def main():
         for ax in axes:
             ax.set_ylabel(f"{column} (m)")
             ax.set_xlim(
-                pd.Timestamp("1990-01-01"),
-                pd.Timestamp("2023-01-01")
+                pd.Timestamp(START),
+                pd.Timestamp(END)
             )
             ax.grid(axis="y", alpha=0.2)
             ax.legend(loc="upper right", fontsize=8, markerscale=4)
@@ -361,8 +373,8 @@ def main():
             ha="center", fontsize=9
         )
         fig.tight_layout(rect=(0, 0.035, 1, 0.96))
-        fig.savefig(f"{filename}.pdf", dpi=200)
-        fig.savefig(f"{filename}.png", dpi=200)
+        fig.savefig(RESULTS_DIR / f"{filename}.pdf", dpi=200, bbox_inches="tight")
+        fig.savefig(RESULTS_DIR / f"{filename}.png", dpi=200, bbox_inches="tight")
     # plt.show()
 
     print("\nTemperature summary with Q_FLAG = 1:")
@@ -386,7 +398,9 @@ def main():
     print("Temperature after lower-bound screening:")
     print(temperature.describe())
 
-    for date in ["1995-02-07", "2012-08-14"]:
+    # Inspect this station's flag-1 temperature extremes.
+    for date in sorted({flag_1_df["SSTP"].idxmin().normalize(),
+                        flag_1_df["SSTP"].idxmax().normalize()}):
         start = pd.Timestamp(date) - pd.Timedelta(days=1)
         end = pd.Timestamp(date) + pd.Timedelta(days=2)
 
@@ -435,14 +449,32 @@ def main():
         x = np.sort(regression_data["temperature"].to_numpy())
         ax.plot(x, association_result["intercept"] + association_result["slope"] * x,
                 color="black", label="Descriptive linear fit")
-        ax.set_title(f"Slope={association_result['slope']:.4f} m/degree C; "
+        ax.set_title(f"{STATION}: slope={association_result['slope']:.4f} m/degree C; "
                      f"R2={association_result['r2']:.3f}; n={association_result['n']}")
         ax.legend()
     ax.set(xlabel="Monthly SSTP (degrees C)", ylabel="Monthly VCAR (m)")
     fig.tight_layout()
-    fig.savefig("temperature_wave_monthly.png", dpi=200)
-    fig.savefig("temperature_wave_monthly.pdf")
+    fig.savefig(RESULTS_DIR / "temperature_wave_monthly.png", dpi=200, bbox_inches="tight")
+    fig.savefig(RESULTS_DIR / "temperature_wave_monthly.pdf", bbox_inches="tight")
     print("Temperature-wave association:", association_result)
-
+    
+    monthly_pairs.to_csv(RESULTS_DIR / "paired_monthly_all.csv", index_label="month")
+    regression_data.to_csv(RESULTS_DIR / "regression_months.csv", index_label="month")
+    paired_days.to_csv(RESULTS_DIR / "paired_daily_coverage.csv", index_label="month")
+    results = pd.DataFrame([
+        {"analysis": "temperature_over_time", "slope_unit": "degrees C/year",
+         **temperature_trend},
+        {"analysis": "wave_over_time", "slope_unit": "m/year", **wave_trend},
+        {"analysis": "temperature_vs_wave", "slope_unit": "m/degree C",
+         **association_result}
+    ])
+    results["station"] = STATION
+    results["source_file"] = DATA_FILE.name
+    results["first_month"] = regression_data.index.min()
+    results["last_month"] = regression_data.index.max()
+    results["requested_start"] = START
+    results["requested_end_exclusive"] = END
+    results.to_csv(RESULTS_DIR / "regression_results.csv", index=False)
+    print(results.to_string(index=False))
 if __name__ == '__main__':
     main()
