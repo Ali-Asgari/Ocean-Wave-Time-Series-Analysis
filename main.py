@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
 
 def filter_dates(df, start, end):
     if pd.Timestamp(end) <= pd.Timestamp(start):
@@ -55,6 +56,12 @@ def monthly_average(df, min_days=20):
 def screen_temperature(df, lower=-2.6):
     return df.where(df>=lower)
 
+def pair_temperature_wave(df):
+    selected = df.loc[df["Q_FLAG"].eq(1)]
+    return pd.DataFrame({
+        "temperature": screen_temperature(selected["SSTP"]),
+        "wave": selected["VCAR"]
+    }).dropna()
 
 def main():
     # Load dataset
@@ -331,5 +338,9 @@ def main():
 
         print(f"\nMeasurements around {date}:")
         print(nearby[["SSTP", "DRYT", "VCAR", "Q_FLAG"]].to_string())
+
+    paired = pair_temperature_wave(df)
+    print("Paired measurements:", len(paired))
+    print(paired.head())
 if __name__ == '__main__':
     main()

@@ -126,3 +126,15 @@ def test_screen_temperature(values, expected):
 def test_screen_temperature_custom_lower():
     result = main.screen_temperature(pd.Series([-1., 0., 38.2]), lower=0.)
     np.testing.assert_allclose(result, [np.nan, 0., 38.2], equal_nan=True)
+
+def test_pair_temperature_wave():
+    df = pd.DataFrame({
+        "Q_FLAG": [1, 1, 1, 0, 1],
+        "SSTP": [10., -18.2, 38.2, 15., 12.],
+        "VCAR": [2., 3., 4., 5., np.nan]
+    }, index=pd.date_range("2018-01-01", periods=5))
+    original = df.copy(deep=True)
+    expected = pd.DataFrame({"temperature": [10., 38.2], "wave": [2., 4.]},
+                            index=df.index[[0, 2]])
+    pd.testing.assert_frame_equal(main.pair_temperature_wave(df), expected)
+    pd.testing.assert_frame_equal(df, original)
