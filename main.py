@@ -63,6 +63,20 @@ def pair_temperature_wave(df):
         "wave": selected["VCAR"]
     }).dropna()
 
+def linear_regression(x, y):
+    x, y = (np.asarray(x, dtype=float), np.asarray(y, dtype=float))
+    if x.shape != y.shape or x.ndim != 1:
+        raise ValueError('x and y must be equal-length one-dimensional arrays')
+    keep = np.isfinite(x) & np.isfinite(y)
+    x, y = (x[keep], y[keep])
+    if len(x) < 3 or np.ptp(x) == 0:
+        raise ValueError('Need at least three valid pairs and varying x')
+    slope, intercept = np.polyfit(x, y, 1)
+    fitted = slope * x + intercept
+    total = np.sum((y - y.mean()) ** 2)
+    r2 = 1 - np.sum((y - fitted) ** 2) / total if total > 0 else np.nan
+    return {'slope': float(slope), 'intercept': float(intercept), 'r2': float(r2), 'n': len(x)}
+
 def main():
     # Load dataset
     # df = pd.read_csv("c44137.csv")

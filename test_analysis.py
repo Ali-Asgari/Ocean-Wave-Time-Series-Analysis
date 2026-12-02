@@ -138,3 +138,14 @@ def test_pair_temperature_wave():
                             index=df.index[[0, 2]])
     pd.testing.assert_frame_equal(main.pair_temperature_wave(df), expected)
     pd.testing.assert_frame_equal(df, original)
+
+@pytest.mark.parametrize("x,y,expected_slope,expected_intercept", [
+    ([0, 1, 2], [1, 3, 5], 2., 1.),
+    ([0, 1, 2], [5, 3, 1], -2., 5.),
+    ([0, 1, 2], [0, 0.5, 1], 0.5, 0.),
+])
+def test_linear_regression(x, y, expected_slope, expected_intercept):
+    result = main.linear_regression(x, y)
+    assert result["slope"] == pytest.approx(expected_slope)
+    assert result["intercept"] == pytest.approx(expected_intercept, abs=1e-12)
+    assert result["r2"] == pytest.approx(1.)
