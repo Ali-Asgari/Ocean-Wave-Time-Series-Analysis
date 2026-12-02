@@ -434,10 +434,20 @@ def main():
     print("Wave-height time trend:", wave_trend)
 
     fig, ax = plt.subplots(figsize=(8, 5))
-    points = ax.scatter(regression_data["temperature"], regression_data["wave"],
-                        c=regression_data.index.month, cmap="twilight",
-                        vmin=1, vmax=12, alpha=0.7)
-    fig.colorbar(points, ax=ax, label="Calendar month", ticks=[1, 3, 6, 9, 12])
+    # Winter=0, Spring=1, Summer=2, Autumn=3
+    seasons = (regression_data.index.month % 12) // 3
+
+    for number, name, color in [
+        (0, "Winter", "tab:blue"),
+        (1, "Spring", "tab:green"),
+        (2, "Summer", "tab:red"),
+        (3, "Autumn", "tab:orange")
+    ]:
+        selected = regression_data.loc[seasons == number]
+        ax.scatter(
+            selected["temperature"], selected["wave"],
+            color=color, label=name, alpha=0.7
+        )
     try:
         association_result = linear_regression(
             regression_data["temperature"], regression_data["wave"]
