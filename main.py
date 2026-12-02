@@ -419,6 +419,30 @@ def main():
     )
     print("Wave-height time trend:", wave_trend)
 
+    fig, ax = plt.subplots(figsize=(8, 5))
+    points = ax.scatter(regression_data["temperature"], regression_data["wave"],
+                        c=regression_data.index.month, cmap="twilight",
+                        vmin=1, vmax=12, alpha=0.7)
+    fig.colorbar(points, ax=ax, label="Calendar month", ticks=[1, 3, 6, 9, 12])
+    try:
+        association_result = linear_regression(
+            regression_data["temperature"], regression_data["wave"]
+        )
+    except ValueError as error:
+        association_result = {"status": str(error)}
+        ax.set_title("Insufficient paired data or temperature variation")
+    else:
+        x = np.sort(regression_data["temperature"].to_numpy())
+        ax.plot(x, association_result["intercept"] + association_result["slope"] * x,
+                color="black", label="Descriptive linear fit")
+        ax.set_title(f"Slope={association_result['slope']:.4f} m/degree C; "
+                     f"R2={association_result['r2']:.3f}; n={association_result['n']}")
+        ax.legend()
+    ax.set(xlabel="Monthly SSTP (degrees C)", ylabel="Monthly VCAR (m)")
+    fig.tight_layout()
+    fig.savefig("temperature_wave_monthly.png", dpi=200)
+    fig.savefig("temperature_wave_monthly.pdf")
+    print("Temperature-wave association:", association_result)
 
 if __name__ == '__main__':
     main()
