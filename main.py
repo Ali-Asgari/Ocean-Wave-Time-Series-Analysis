@@ -10,10 +10,12 @@ RESULTS_DIR = PROJECT_DIR / "results" / STATION.lower()
 START = "1990-01-01"
 END = "2023-01-01"
 
+
 def filter_dates(df, start, end):
     if pd.Timestamp(end) <= pd.Timestamp(start):
         raise ValueError('End date must follow start date')
     return df.loc[(df.index >= start) & (df.index < end)].copy()
+
 
 def load_data(path):
     df = pd.read_csv(path)
@@ -32,6 +34,7 @@ def load_data(path):
 
     return df
 
+
 def daily_wave_summary(df, column, min_count=10):
     if min_count < 1:
         raise ValueError("min_count must be at least 1")
@@ -47,12 +50,14 @@ def daily_wave_summary(df, column, min_count=10):
 
     return daily
 
+
 def moving_average(df, days=30, min_days=20):
     if not 1 <= min_days <= days:
         raise ValueError("Require 1 <= min_days <= days")
     df = df.sort_index()
     smooth = df.rolling(f"{days}D", min_periods=min_days).mean()
     return smooth.where(df.notna())
+
 
 def monthly_average(df, min_days=20):
     if min_days < 1:
@@ -62,7 +67,8 @@ def monthly_average(df, min_days=20):
 
 
 def screen_temperature(df, lower=-2.6):
-    return df.where(df>=lower)
+    return df.where(df >= lower)
+
 
 def pair_temperature_wave(df):
     selected = df.loc[df["Q_FLAG"].eq(1)]
@@ -70,6 +76,7 @@ def pair_temperature_wave(df):
         "temperature": screen_temperature(selected["SSTP"]),
         "wave": selected["VCAR"]
     }).dropna()
+
 
 def linear_regression(x, y):
     x, y = (np.asarray(x, dtype=float), np.asarray(y, dtype=float))
@@ -83,12 +90,20 @@ def linear_regression(x, y):
     fitted = slope * x + intercept
     total = np.sum((y - y.mean()) ** 2)
     r2 = 1 - np.sum((y - fitted) ** 2) / total if total > 0 else np.nan
-    return {'slope': float(slope), 'intercept': float(intercept), 'r2': float(r2), 'n': len(x)}
+    return {
+        'slope': float(slope),
+        'intercept': float(intercept),
+        'r2': float(r2),
+        'n': len(x)
+    }
+
 
 def paired_monthly_summary(paired, min_observations=5, min_days=20):
     daily = pd.DataFrame({
-        column: daily_wave_summary(paired, column,
-                                    min_count=min_observations)["mean"]
+        column: daily_wave_summary(
+            paired,
+            column,
+            min_count=min_observations)["mean"]
         for column in ["temperature", "wave"]
     })
     monthly = pd.DataFrame({
@@ -98,14 +113,22 @@ def paired_monthly_summary(paired, min_observations=5, min_days=20):
     coverage = daily["wave"].resample("MS").count().rename("paired_days")
     return monthly, coverage
 
+
 def time_regression(series):
     series = series.sort_index()
     if series.empty:
         raise ValueError('Empty series')
-    elapsed_years = (series.index - series.index.min()).total_seconds() / (365.25 * 86400)
+    elapsed_years = (
+        (series.index - series.index.min()).total_seconds()
+        / (365.25 * 86400)
+    )
     result = linear_regression(elapsed_years, series.to_numpy())
-    fitted = pd.Series(result['intercept'] + result['slope'] * elapsed_years, index=series.index)
+    fitted = pd.Series(
+        result['intercept'] + result['slope'] * elapsed_years,
+        index=series.index
+    )
     return (result, fitted)
+
 
 def plot_time_trend(monthly, column, unit, filename):
     series = monthly[column]
@@ -119,15 +142,21 @@ def plot_time_trend(monthly, column, unit, filename):
         result = {"status": str(error)}
         ax.set_title(f"{STATION} {column}: insufficient data")
     else:
-        ax.plot(fitted.index, fitted, "--", color="black", label="Descriptive fit")
-        ax.set_title(f"{STATION} {column}: slope={result['slope']:.4f} {unit}/year; "
-                     f"R2={result['r2']:.3f}; n={result['n']}")
+        ax.plot(
+            fitted.index, fitted,
+            "--", color="black",
+            label="Descriptive fit"
+        )
+        ax.set_title(
+            f"{STATION} {column}: slope={result['slope']:.4f} {unit}/year; "
+            f"R2={result['r2']:.3f}; n={result['n']}")
     ax.set(xlabel="Date", ylabel=f"{column} ({unit})")
     ax.legend()
     fig.tight_layout()
     fig.savefig(RESULTS_DIR / f"{filename}.png", dpi=200, bbox_inches="tight")
     fig.savefig(RESULTS_DIR / f"{filename}.pdf", bbox_inches="tight")
     return result
+
 
 def main():
     # Load the selected station and keep its outputs separate.
@@ -138,7 +167,7 @@ def main():
     print("Station:", STATION)
     print("Source:", DATA_FILE)
 
-    # Select a period 
+    # Select a period
     df = filter_dates(df, START, END)
 
     print('Rows:', len(df))
@@ -148,25 +177,26 @@ def main():
     #             'VTPK', 'VWH$', 'VCMX', 'VTP$', 'WDIR', 'WSPD', 'WSS$',
     #             'GSPD', 'WDIR.1', 'WSPD.1', 'WSS$.1', 'GSPD.1', 'ATMS',
     #             'ATMS.1', 'DRYT', 'SSTP']
-    
+
     # 0    Blank - No quality control (QC) has been performed
     # 1    Good - QC has been performed: record appears correct
     # 3    Doubtful - QC has been performed: record appears doubtful
     # 4    Erroneous - QC has been performed: record appears erroneous
     # 5    Changes - The record has been changed as a result of QC
-    # 6    Acceptable - QC has been performed: record seems inconsistent with other records
-    # 7    Off Position - There is a problem with the buoy position or mooring. Data may still be useful.
+    # 6    Acceptable - QC has been performed: record seems
+    # inconsistent with other records
+    # 7    Off Position - There is a problem with the buoy position or mooring.
+    #  Data may still be useful.
     # 8    Reserved
     # 9    Reserved - indicates missing elements
     print('Flags:', df['Q_FLAG'].value_counts(dropna=False).to_dict())
 
-
-    #VCAR: Characteristic significant wave height (calculated by MEDS) (m)
-    #SSTP: Sea surface temperature (°C) 
-    #WSPD: Horizontal wind speed (m/s)
+    # VCAR: Characteristic significant wave height
+    #   (calculated by MEDS) (m)
+    # SSTP: Sea surface temperature (°C)
+    # WSPD: Horizontal wind speed (m/s)
     print(df[['VCAR', 'SSTP', 'WSPD']].describe())
 
-    
     print("\nLargest wave-height measurements:")
     print(
         df.nlargest(10, "VCAR")[["VCAR", "VWH$", "Q_FLAG"]]
@@ -177,7 +207,6 @@ def main():
 
     print("\nHighest sea temperatures:")
     print(df.nlargest(10, "SSTP")[["SSTP", "Q_FLAG"]])
-
 
     print("\nLowest wind speeds:")
     print(df.nsmallest(10, "WSPD")[["WSPD", "WSPD.1", "Q_FLAG"]])
@@ -200,14 +229,12 @@ def main():
     print("\nLowest temperatures with Q_FLAG = 1:")
     print(flag_1_df.nsmallest(10, "SSTP")[["SSTP", "Q_FLAG"]])
 
-
     coverage = pd.DataFrame({
         "all_records": df.groupby(df.index.year).size(),
         "flag_1_records": flag_1_df.groupby(flag_1_df.index.year).size()
     }).fillna(0).astype(int)
     print("\nYearly record counts before and after flag-1 filtering:")
     print(coverage)
-
 
     flag_counts = pd.crosstab(df.index.year, df["Q_FLAG"])
 
@@ -325,7 +352,8 @@ def main():
 
         axes[1].set_ylim(0, zoom_max)
         axes[1].set_title(
-            f"B. All flags - zoomed; {outside_zoom:,} values outside this view",
+            f"B. All flags - zoomed; {outside_zoom:,}"
+            f" values outside this view",
             loc="left"
         )
 
@@ -373,8 +401,16 @@ def main():
             ha="center", fontsize=9
         )
         fig.tight_layout(rect=(0, 0.035, 1, 0.96))
-        fig.savefig(RESULTS_DIR / f"{filename}.pdf", dpi=200, bbox_inches="tight")
-        fig.savefig(RESULTS_DIR / f"{filename}.png", dpi=200, bbox_inches="tight")
+        fig.savefig(
+            RESULTS_DIR / f"{filename}.pdf",
+            dpi=200,
+            bbox_inches="tight"
+        )
+        fig.savefig(
+            RESULTS_DIR / f"{filename}.png",
+            dpi=200,
+            bbox_inches="tight"
+        )
     # plt.show()
 
     print("\nTemperature summary with Q_FLAG = 1:")
@@ -457,20 +493,41 @@ def main():
         ax.set_title("Insufficient paired data or temperature variation")
     else:
         x = np.sort(regression_data["temperature"].to_numpy())
-        ax.plot(x, association_result["intercept"] + association_result["slope"] * x,
-                color="black", label="Descriptive linear fit")
-        ax.set_title(f"{STATION}: slope={association_result['slope']:.4f} m/degree C; "
-                     f"R2={association_result['r2']:.3f}; n={association_result['n']}")
+        ax.plot(
+            x,
+            association_result["intercept"] + association_result["slope"] * x,
+            color="black", label="Descriptive linear fit"
+        )
+        ax.set_title(
+            f"{STATION}: slope={association_result['slope']:.4f} m/degree C; "
+            f"R2={association_result['r2']:.3f}; n={association_result['n']}"
+        )
         ax.legend()
     ax.set(xlabel="Monthly SSTP (degrees C)", ylabel="Monthly VCAR (m)")
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "temperature_wave_monthly.png", dpi=200, bbox_inches="tight")
-    fig.savefig(RESULTS_DIR / "temperature_wave_monthly.pdf", bbox_inches="tight")
+    fig.savefig(
+        RESULTS_DIR / "temperature_wave_monthly.png",
+        dpi=200,
+        bbox_inches="tight"
+    )
+    fig.savefig(
+        RESULTS_DIR / "temperature_wave_monthly.pdf",
+        bbox_inches="tight"
+    )
     print("Temperature-wave association:", association_result)
-    
-    monthly_pairs.to_csv(RESULTS_DIR / "paired_monthly_all.csv", index_label="month")
-    regression_data.to_csv(RESULTS_DIR / "regression_months.csv", index_label="month")
-    paired_days.to_csv(RESULTS_DIR / "paired_daily_coverage.csv", index_label="month")
+
+    monthly_pairs.to_csv(
+        RESULTS_DIR / "paired_monthly_all.csv",
+        index_label="month"
+    )
+    regression_data.to_csv(
+        RESULTS_DIR / "regression_months.csv",
+        index_label="month"
+    )
+    paired_days.to_csv(
+        RESULTS_DIR / "paired_daily_coverage.csv",
+        index_label="month"
+    )
     results = pd.DataFrame([
         {"analysis": "temperature_over_time", "slope_unit": "degrees C/year",
          **temperature_trend},
@@ -486,5 +543,7 @@ def main():
     results["requested_end_exclusive"] = END
     results.to_csv(RESULTS_DIR / "regression_results.csv", index=False)
     print(results.to_string(index=False))
+
+
 if __name__ == '__main__':
     main()
