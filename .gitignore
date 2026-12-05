@@ -1,3 +1,6 @@
 __pycache__/
 *.pdf
 *.png
+
+!results/**/*.png
+!results/**/*.pdf
