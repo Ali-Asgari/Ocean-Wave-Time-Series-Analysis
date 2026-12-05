@@ -3,9 +3,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
 
-STATION = "C44137"
+STATION = "C46205"
 PROJECT_DIR = Path(__file__).resolve().parent
-DATA_FILE = PROJECT_DIR / "c44137.csv"
+DATA_FILE = PROJECT_DIR / "c46205.csv"
 RESULTS_DIR = PROJECT_DIR / "results" / STATION.lower()
 START = "1990-01-01"
 END = "2023-01-01"
