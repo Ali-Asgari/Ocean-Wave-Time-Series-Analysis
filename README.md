@@ -51,10 +51,12 @@ Example seasonal temperature-wave figure for C46205:
 
 ```text
 python -m pip install -r requirements.txt
-python main.py
+python main.py                 # Uses c44137.csv by default
+python main.py c44137.csv      # Analyze station C44137
+python main.py c46205.csv      # Analyze station C46205
 ```
 
-To analyze the other station, update `STATION`, `DATA_FILE`, and the date range in `main.py`.
+The dataset argument is optional. The program derives the station name from the selected filename and writes outputs to the matching folder, such as `results/c44137/` or `results/c46205/`.
 
 ## Tests
 

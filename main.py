@@ -1,12 +1,11 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
+import argparse
 from pathlib import Path
 
-STATION = "C46205"
+
 PROJECT_DIR = Path(__file__).resolve().parent
-DATA_FILE = PROJECT_DIR / "c46205.csv"
-RESULTS_DIR = PROJECT_DIR / "results" / STATION.lower()
 START = "1990-01-01"
 END = "2023-01-01"
 
@@ -159,6 +158,23 @@ def plot_time_trend(monthly, column, unit, filename):
 
 
 def main():
+    global STATION, DATA_FILE, RESULTS_DIR
+
+    parser = argparse.ArgumentParser(
+        description="Analyze a DFO ocean-wave dataset."
+    )
+    parser.add_argument(
+        "dataset",
+        nargs="?",
+        default="c44137.csv",
+        help="CSV dataset to analyze (default: c44137.csv)",
+    )
+    DATA_FILE = Path(parser.parse_args().dataset)
+    if not DATA_FILE.is_absolute():
+        DATA_FILE = PROJECT_DIR / DATA_FILE
+    STATION = DATA_FILE.stem.upper()
+    RESULTS_DIR = PROJECT_DIR / "results" / STATION.lower()
+
     # Load the selected station and keep its outputs separate.
     df = load_data(DATA_FILE)
     if not df["STN_ID"].eq(STATION).all():
