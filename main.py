@@ -484,6 +484,48 @@ def main():
             selected["temperature"], selected["wave"],
             color=color, label=name, alpha=0.7
         )
+
+    seasonal_centers = (
+        regression_data.assign(season=seasons)
+        .groupby("season")[["temperature", "wave"]]
+        .mean()
+    )
+
+    arrow_color = "deeppink"
+
+    for start, end, curvature in [
+        (0, 1, 0.25),    # Winter -> Spring
+        (1, 2, 0.20),    # Spring -> Summer
+        (2, 3, 0.20),    # Summer -> Autumn
+        (3, 0, 0.55),    # Autumn -> Winter
+    ]:
+        start_point = seasonal_centers.loc[start]
+        end_point = seasonal_centers.loc[end]
+
+        ax.annotate(
+            "",
+            xy=(end_point["temperature"], end_point["wave"]),
+            xytext=(start_point["temperature"], start_point["wave"]),
+            arrowprops={
+                "arrowstyle": "-|>,head_length=1.1,head_width=1.1",
+                "connectionstyle": f"arc3,rad={curvature}",
+                "color": arrow_color,
+                "linewidth": 6,
+                "alpha": 0.9,
+                "shrinkA": 8,
+                "shrinkB": 8,
+            },
+            zorder=6,
+        )
+
+    ax.plot(
+        [],
+        [],
+        color=arrow_color,
+        linewidth=6,
+        alpha=0.9,
+        label="Seasonal progression"
+    )
     try:
         association_result = linear_regression(
             regression_data["temperature"], regression_data["wave"]
